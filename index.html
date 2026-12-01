@@ -457,8 +457,8 @@
   #map.looped #strip{right:62px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),#0000)}
   #endless svg{width:34px;height:34px;fill:none;stroke:#fff6c8;stroke-width:5;stroke-linejoin:round}
   #endslot{display:flex;flex-direction:column;gap:16px}
-  #skypip i,#rushpip i{background-size:cover}
-  #skypip b{background:#c9651a}
+  #skypip i,#rushpip i,.skyslot i{background-size:cover}
+  #skypip b,.skyslot b{background:#c9651a}
   #rushpip b{background:#b81f18}
   .lvp.sky .plate h4{color:var(--gold)}
   .lvp.sky .cast .main{left:4%;width:92%;height:78%;bottom:0}
@@ -4250,7 +4250,9 @@ function frame(t){
    He-Man flies at the bottom: drag to steer, hold to fire.  Skelcons come out of the sky at him.  Three hits and he's down. */
 const SKY={secs:60,lives:3,ready:3.2,launch:11,fps:12,safe:2};
 const SKYART=['sky_bg','sky_hero','sky_skel','sky_diver'];
-const skyOpen=()=>tester||SAVE.top>3;
+const skyOpen=()=>tester||SAVE.top>1;
+const isSky=L=>L<0&&L!==-2;   // -1 is the BONUS icon's page; -10-L is the slot that sits after level L
+const skyAfter=L=>L===1||(L>3&&L%3===1);   // after level 1, then every third level: 4, 7, 10...
 const between=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
 let SK=null;
 function startSky(){
@@ -4513,7 +4515,7 @@ function skyResults(won){
   $('result').querySelectorAll('button.oh').forEach(b=>b.onclick=()=>{upSel='heman';openUpgrade('over')});
   for(const b of taps){b.disabled=true;setTimeout(()=>b.disabled=false,700)}
 }
-const skyPage=()=>`<section class="lvp sky" data-i="-1" data-bg="${A.uri.sky_bg}" style="--glow:#ffb02a77">
+const skyPage=(id=-1)=>`<section class="lvp sky" data-i="${id}" data-bg="${A.uri.sky_bg}" style="--glow:#ffb02a77">
     <div class="ltop"><h3>BONUS</h3><p>${SAVE.sky?'Best: '+SAVE.sky+' Skelcons':'60 seconds in the clouds'}</p></div>
     <div class="cast"><img class="a" data-src="${A.uri.sky_diver}" alt=""><img class="b" data-src="${A.uri.sky_skel}" alt=""><img class="main" data-src="${A.uri.big_sky}" alt=""></div>
     <div class="plate"><h4>SKY BATTLE</h4><div class="chips"><span>${SKY.secs} seconds</span><span>${SKY.lives} lives</span><span>Earns He-Man orbs</span></div></div></section>`;
@@ -4585,7 +4587,7 @@ const GLOWS={molkrom:'#d8964e77',jitsu:'#ff4fa877',twobad:'#6a8cff77',spikor:'#b
 const bigArt=k=>A.uri['big_'+k];
 let mapGo=null;   // the page a tap is sliding towards
 const lapEnd=()=>Math.ceil(Math.max(SAVE.top,reach())/LEVEL_BOSSES.length)*LEVEL_BOSSES.length;   // the last level of this time round the villains: the map shows right up to it
-const levelList=()=>{const list=[];for(let L=Math.max(1,SAVE.top-30);L<=lapEnd();L++)list.push(L);if(SAVE.top>1||tester)list.push(0);if(rushOpen())list.push(BR.level);if(skyOpen())list.push(-1);return list};
+const levelList=()=>{const list=[];for(let L=Math.max(1,SAVE.top-30);L<=lapEnd();L++){list.push(L);if(skyOpen()&&skyAfter(L)&&L<reach())list.push(-10-L)}if(SAVE.top>1||tester)list.push(0);if(rushOpen())list.push(BR.level);if(skyOpen())list.push(-1);return list};
 function levelCast(I,sub){   // the boss up front, with his sub-boss or two of the troops behind
   const crew=crewOf(I,sub),pal=crew===TROOPS?'comet':crew===BEASTS?'shadow':crew===BOTS?'hover':crew===SEA?'raider':'scout';
   return [[pal,'pal l'],sub&&sub!==I.boss&&metFoe(sub)?[sub,'pal r sub']:[pal,'pal r flip'],...(metFoe(I.boss)?[[I.boss,'main']]:[])];
@@ -4593,7 +4595,7 @@ function levelCast(I,sub){   // the boss up front, with his sub-boss or two of t
 const MYSTERY='<b class="who" aria-hidden="true">?</b>';
 function levelPage(L,lead){
   if(L===BR.level)return rushPage();
-  if(L<0)return skyPage();
+  if(L<0&&L!==BR.level)return skyPage(L);
   if(!L){const best=SAVE.end,e=endlessInfo(1);
     return `<section class="lvp run" data-i="0" data-bg="${A.uri[PLACES[e.place].img]}" style="--glow:#ff8a1f88">
       <div class="ltop"><h3>ENDLESS</h3><p>${best.wave?'Best: wave '+best.wave+' \u00b7 '+whole(best.score):'Survive as long as you can'}</p></div>
@@ -4611,7 +4613,7 @@ function renderMap(){
   const list=levelList(),lead=Math.max(...squadIds().map(heroLv)),sw=$('swipe'),strip=$('strip');
   if(!list.includes(mapSel))mapSel=list[0];
   sw.innerHTML=list.map(L=>levelPage(L,lead)).join('');
-  strip.innerHTML=list.filter(L=>L>0).map(L=>{const locked=L>reach();
+  strip.innerHTML=list.filter(L=>L>0||L<-10).map(L=>{if(L<0)return `<button class="lv skyslot" data-level="${L}" aria-label="Sky Battle bonus level"><i style="background-image:url('${A.uri.mug_sky}')"></i><b>BONUS</b></button>`;const locked=L>reach();
     const k=levelInfo(L).boss,met=metFoe(k);
     return `<button class="lv${locked?' locked':''}${L<SAVE.top?' done':''}" data-level="${L}" aria-label="Level ${L}, ${met?ENEMIES[k].name:'boss not yet met'}${locked?', locked':''}">${met?`<i style="background-image:url('${A.uri['mug_'+k]}')"></i>`:'<i class="who">?</i>'}<b>${L}</b></button>`
       }).join('');
@@ -4632,10 +4634,10 @@ function pickLevel(L,smooth,swiped){
     p.style.backgroundImage=`url('${p.dataset.bg}')`;delete p.dataset.bg;p.querySelectorAll('img[data-src]').forEach(m=>{m.src=m.dataset.src;delete m.dataset.src})});
   if(!swiped){mapGo=smooth?at:null;sw.scrollTo({left:at*sw.clientWidth,behavior:smooth?'smooth':'instant'})}
   levelPips().forEach(b=>{const on=+b.dataset.level===L;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on);
-    if(on&&L>0){const s=$('strip');s.scrollTo({left:b.offsetLeft-s.clientWidth/2+b.offsetWidth/2,behavior:smooth||swiped?'smooth':'instant'})}});
+    if(on&&(L>0||L<-10)){const s=$('strip');s.scrollTo({left:b.offsetLeft-s.clientWidth/2+b.offsetWidth/2,behavior:smooth||swiped?'smooth':'instant'})}});
   $('lprev').disabled=at===0;$('lnext').disabled=at===sw.children.length-1;
-  $('fight').disabled=L>reach();$('fight').textContent=L>reach()?'Locked':L===-1?'Fly!':'Fight!';
-  setPlace(L>0?levelInfo(L).place:0,false);warm(L===-1?SKYART:levelArt(Math.min(L,reach())));
+  $('fight').disabled=L>reach();$('fight').textContent=L>reach()?'Locked':isSky(L)?'Fly!':'Fight!';
+  setPlace(L>0?levelInfo(L).place:0,false);warm(isSky(L)?SKYART:levelArt(Math.min(L,reach())));
 }
 $('swipe').addEventListener('scroll',()=>{
   const sw=$('swipe');if(state!=='map'||!sw.clientWidth)return;
@@ -4647,7 +4649,7 @@ $('swipe').addEventListener('pointerdown',()=>{mapGo=null});
 const stepLevel=d=>{const p=$('swipe').children[pageOf(mapSel)+d];if(p){audio();pickLevel(+p.dataset.i,true)}};
 $('lprev').onclick=()=>stepLevel(-1);$('lnext').onclick=()=>stepLevel(1);
 function openMap(level){
-  G=null;refreshMissions();badges();mapSel=level===-1&&skyOpen()?-1:level===BR.level&&rushOpen()?BR.level:level===0&&(SAVE.top>1||tester)?0:Math.max(1,Math.min(reach(),level||SAVE.top));show('map');renderMap();
+  G=null;refreshMissions();badges();mapSel=isSky(level)&&skyOpen()?level:level===BR.level&&rushOpen()?BR.level:level===0&&(SAVE.top>1||tester)?0:Math.max(1,Math.min(reach(),level||SAVE.top));show('map');renderMap();
 }
 const POWERNAME={clampchamp:'Clamp Blast and Power Slash',fisto:'Rocket Uppercut and Power Slash',snoutspout:'Jet Blast and Power Slash',buzzoff:'Buzz Bombs and Power Slash',orko:'Spell Gone Wrong and Power Slash',stratos:'Sky Blast and Power Slash',ramman:'Battering Ram and Power Slash',heman:'Boulder and Power Slash',maa:'Tech Blast and Power Slash',teela:'Shield Throw and Power Slash',shera:'Healing Light and Power Slash'};
 function renderUpgrade(flash){
@@ -4846,7 +4848,8 @@ function closeLevel(){
   if(G.kills>=5)roster().forEach(id=>SAVE.rested[id]=!G.used[id]);   // anyone left at home has had a rest too
 }
 let last_=null;
-const afterOver=()=>last_.sky?-1:last_.rush?BR.level:last_.level+(last_.won?1:0);
+let skyHome=-1;
+const afterOver=()=>last_.sky?skyHome:last_.rush?BR.level:last_.level+(last_.won?1:0);
 function train(id,team){   // a recruit starts with most of the orb upgrades your three best heroes average, shared between the three stats
   const best=team.map(k=>SAVE.h[k].atk+SAVE.h[k].pow+SAVE.h[k].hp).sort((a,b)=>b-a).slice(0,SQUAD),total=Math.round(RECRUIT*best.reduce((a,v)=>a+v,0)/Math.max(1,best.length)),h=SAVE.h[id];
   ['atk','hp','pow'].forEach((k,i)=>h[k]=Math.max(h[k],Math.floor((total+2-i)/3)));
@@ -4912,7 +4915,7 @@ $('tomis').onclick=()=>{audio();openMissions('menu')};$('mmis').onclick=()=>{if(
 
 $('misback').onclick=()=>{if(misBack==='menu')toTitle();else openMap(misBack==='over'&&last_?afterOver():mapSel)};
 $('play').onclick=()=>{audio();openMap()};$('toup').onclick=()=>{audio();openUpgrade('menu')};
-$('mhome').onclick=()=>{audio();toTitle()};$('mlevels').onclick=()=>{if(state!=='map'){audio();openMap(mapSel)}};$('mup').onclick=()=>{if(state!=='upgrade'){audio();upSel=SAVE.lead;openUpgrade('map')}};$('fight').onclick=()=>mapSel===-1?startSky():openSquad(mapSel);
+$('mhome').onclick=()=>{audio();toTitle()};$('mlevels').onclick=()=>{if(state!=='map'){audio();openMap(mapSel)}};$('mup').onclick=()=>{if(state!=='upgrade'){audio();upSel=SAVE.lead;openUpgrade('map')}};$('fight').onclick=()=>isSky(mapSel)?(skyHome=mapSel,startSky()):openSquad(mapSel);
 $('sqback').onclick=()=>openMap(sqLevel);$('sqgo').onclick=fightSquad;$('sqauto').onclick=()=>{audio();autoSquad()};
 $('udone').onclick=()=>{if(upBack==='squad')openSquad(sqLevel);else if(upBack==='menu')toTitle();else openMap(upBack==='over'&&last_?afterOver():mapSel)};
 $('oup').onclick=()=>{if(last_.sky){upSel='heman';return openUpgrade('over')}const id=G.team.map(m=>m.id).sort((a,b)=>G.earned[b]-G.earned[a])[0];upSel=id;openUpgrade('over')};
@@ -4920,7 +4923,7 @@ $('again').onclick=()=>last_.sky?startSky():openSquad(afterOver());
 $('omap').onclick=()=>openMap(afterOver());
 $('pause').onclick=()=>{if(state==='play'||state==='sky'){persist();if(SK)SK.down=null;show('pause')}};
 $('resume').onclick=()=>{audio();show(SK?'sky':'play')};
-$('quit').onclick=()=>{if(SK)return openMap(-1);if(G.endless||G.rush)return endLevel(false);const level=G.level;closeLevel();persist();openMap(level)};
+$('quit').onclick=()=>{if(SK)return openMap(skyHome);if(G.endless||G.rush)return endLevel(false);const level=G.level;closeLevel();persist();openMap(level)};
 const muteIcon=()=>{
   for(const id of ['mute','tmute'])$(id).innerHTML=ICONS[muted||!(prefs.music||prefs.sfx)?'silent':'sound'];
   for(const [id,k,name] of [['pmusic','music','Music'],['psfx','sfx','Effects']]){const on=!muted&&prefs[k];$(id).textContent=name+(on?' on':' off');$(id).classList.toggle('off',!on);$(id).setAttribute('aria-pressed',on)}
