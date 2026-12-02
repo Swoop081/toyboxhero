@@ -4511,7 +4511,7 @@ function skyResults(won){
   const orb=levelInfo(Math.max(1,SAVE.top)).orb,clean=won&&SK.lives===SKY.lives,kills=SK.kills,lives=SK.lives,lasted=Math.floor(SK.el),
     pay=Math.round(orb*(kills*5+(won?60:0)+(clean?60:0))),best=SAVE.sky||0,top=kills>best;
   SK.phase='done';SK.down=null;SK.foes=[];SK.shots=[];SK.bolts=[];SK.drop=H;SK.banner=null;
-  SAVE.h.heman.orbs+=pay;SAVE.earned+=pay;if(top)SAVE.sky=kills;persist();last_={sky:true,level:Math.max(1,SAVE.top),won:false};
+  SAVE.h.heman.orbs+=pay;SAVE.earned+=pay;if(top)SAVE.sky=kills;persist();last_={sky:true,level:Math.max(1,SAVE.top),won:false};mapSel=skyHome;
   $('otitle').innerHTML=won?'TIME’S<span>UP!</span>':'SHOT<span>DOWN!</span>';
   $('result').innerHTML=`<div class="run"><b>${kills} SKELCON${kills===1?'':'S'}</b><span>${won?clean?'Not a single hit!':lives+(lives===1?' life':' lives')+' left':'Lasted '+lasted+' seconds'}${top?'':' · Best '+best}</span>${top?'<em>NEW BEST!</em>':''}</div>`
     +`<div id="ostage" class="${won?'':'lost'}" style="--orb:${ORB.heman[1]}"><s></s><button class="oh mid sky" data-id="heman" style="--orb:${ORB.heman[1]}" aria-label="Power up He-Man"><i><img src="${A.uri.big_sky}" alt=""></i><em>${orbDot('heman')}+${fmt(pay)}</em></button></div>`;
@@ -4890,7 +4890,7 @@ function endLevel(won){
   const stars=won&&!G.rush?rate():null,rushed=G.rush?rushRecord(won):'';
   if(G.unlocked)newHero=G.unlocked;
   if(won&&!G.rush){if(!stars.had&&G.level%2===0)addPack();const gems=topTier();advance();if(topTier()>gems)G.gems=true;newHero=G.unlocked||newHero;G.team.forEach(({id})=>{if(G.used[id])ev('wins',id)});if(stars.unbeaten)ev('unbeaten')}
-  persist();last_={level:G.level,won,rush:G.rush};
+  persist();last_={level:G.level,won,rush:G.rush};mapSel=afterOver();   // the Levels tab opens where the Continue button would: on the next level (or its bonus)
   $('otitle').innerHTML=G.rush?won?'RUSH<span>COMPLETE!</span>':'RUSH<span>OVER!</span>':won?'LEVEL<span>CLEAR!</span>':G.endless?'RUN<span>OVER!</span>':'KNOCKED<span>OVER!</span>';
   const ids=G.team.map(m=>m.id),line=ids.length===3?[ids[1],ids[0],ids[2]]:ids,art=id=>A.uri['toy_'+id];   // the leader stands in the middle
   const stage=G.unlocked?`<div class="onew"><img src="${art(G.unlocked)}" alt=""><b>${HEROES[G.unlocked].name} joins your team!</b></div>`
