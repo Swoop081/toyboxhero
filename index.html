@@ -869,7 +869,11 @@ const img={};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* the game's maker (the page's owner) has every hero and level open, to try out changes; other players earn them */
 let tester=false;
-const reach=()=>tester?Math.max(SAVE.top,LEVEL_BOSSES.length):SAVE.top;   // the highest level that can be picked
+const isSky=L=>L<0&&L!==-2;   // -1 is the BONUS icon's page; -10-L is the slot that sits after level L
+const skyAfter=L=>L===1||(L>3&&L%3===1);   // after level 1, then every third level: 4, 7, 10...
+const reachRaw=()=>tester?Math.max(SAVE.top,LEVEL_BOSSES.length):SAVE.top;
+const reach=()=>{const r=reachRaw();if(tester)return r;for(let L=1;L<r;L++)if(skyAfter(L)&&!SAVE.bonus[L])return L;return r};   // the highest level that can be picked: the next level waits until the bonus before it has been played
+const playBonus=id=>{if(id<-10){SAVE.bonus[-10-id]=1;persist()}};
 /* ===== PROGRESSION — levels, orbs, upgrades, saving ===== */
 const LEVEL_BOSSES=['goatman','jitsu','twobad','spikor','whiplash','clawful','webstor','stinkor','merman','triklops','beast','boss','sorceress','molkrom','saurod','karg','blade','skeletor','faker','scareglow'];   // then round again, tougher
 const BOSSHP={jitsu:360,twobad:380,spikor:390,whiplash:395,clawful:398,webstor:399,stinkor:400,faker:600,scareglow:620,merman:400,triklops:430,goatman:340,molkrom:635,saurod:625,karg:630,blade:640,beast:500,boss:560,sorceress:510,skeletor:650};
@@ -929,11 +933,12 @@ const INTROS={1:{bg:'intro_z13',w:900,h:1943,who:'Zagraz, keeper of the comets',
   lines:['Heroes! Thank the Ancients you have come. You must help me!',
          'Skeletor\u2019s warriors are storming my mountain. They want my comets!',
          'If they take control, nowhere on Eternia will be safe. Please, hurry!']}};
-const fresh=()=>({seen:[],arrive:'',toys:{c:{heman:1,maa:1,teela:1},n:{},packs:0,since:0,opened:0},own:{heman:true,maa:true,teela:true},gift:'',end:{wave:0,score:0},sky:0,rush:{n:0,t:0,of:0},met:[],stars:{},ms:[],md:0,day:null,v:21,ep:EPOCH,wipe:0,t:0,earned:0,top:1,lead:'heman',squad:[],rested:{},h:Object.fromEntries(ALL.map(k=>[k,{orbs:0,atk:0,pow:0,hp:0,box:0,p0:0,p1:0}]))});
+const fresh=()=>({seen:[],arrive:'',toys:{c:{heman:1,maa:1,teela:1},n:{},packs:0,since:0,opened:0},own:{heman:true,maa:true,teela:true},gift:'',bonus:{},end:{wave:0,score:0},sky:0,rush:{n:0,t:0,of:0},met:[],stars:{},ms:[],md:0,day:null,v:21,ep:EPOCH,wipe:0,t:0,earned:0,top:1,lead:'heman',squad:[],rested:{},h:Object.fromEntries(ALL.map(k=>[k,{orbs:0,atk:0,pow:0,hp:0,box:0,p0:0,p1:0}]))});
 function clean(s){   // never trust what comes back from storage
   const d=fresh();if(!s||typeof s!=='object'||s.ep!==EPOCH)return d;
   const n=(v,max=1e15)=>Number.isFinite(v)&&v>0?Math.min(max,Math.floor(v)):0;
-  d.sky=n(s.sky,1e5);d.rush={n:n(s.rush?.n,99),t:n(s.rush?.t,1e6),of:n(s.rush?.of,99)};d.wipe=n(s.wipe,1e16);d.t=n(s.t,1e16);d.earned=n(s.earned);d.top=Math.max(1,n(s.top,9999));d.seen=Array.isArray(s.seen)?[...new Set(s.seen.filter(k=>INTROS[k]))]:[];
+  d.sky=n(s.sky,1e5);if(s.bonus&&typeof s.bonus==='object'){for(const k of Object.keys(s.bonus))if(Number.isFinite(+k)&&+k>0&&+k<9999)d.bonus[+k]=1}else for(let L=1;L<d.top;L++)if(skyAfter(L))d.bonus[L]=1;   // saves from before the bonus slots count the ones already passed as played
+d.rush={n:n(s.rush?.n,99),t:n(s.rush?.t,1e6),of:n(s.rush?.of,99)};d.wipe=n(s.wipe,1e16);d.t=n(s.t,1e16);d.earned=n(s.earned);d.top=Math.max(1,n(s.top,9999));d.seen=Array.isArray(s.seen)?[...new Set(s.seen.filter(k=>INTROS[k]))]:[];
   if(!(s.v>=2)&&d.top>1)d.top++;   // Jitsu joined as level 1: everyone's place moves up one
   const older=!(s.v>=3);           // then Two-Bad joined as level 2 (every 8th level after that): later places move up past him
   if(older&&d.top>=3)d.top+=Math.floor((d.top-3)/7)+1;
@@ -4256,8 +4261,6 @@ function frame(t){
 const SKY={secs:60,lives:3,ready:3.2,launch:11,fps:12,safe:2};
 const SKYART=['sky_bg','sky_hero','sky_skel','sky_diver'];
 const skyOpen=()=>tester||SAVE.top>1;
-const isSky=L=>L<0&&L!==-2;   // -1 is the BONUS icon's page; -10-L is the slot that sits after level L
-const skyAfter=L=>L===1||(L>3&&L%3===1);   // after level 1, then every third level: 4, 7, 10...
 const between=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
 let SK=null;
 function startSky(){
@@ -4592,7 +4595,7 @@ const GLOWS={molkrom:'#d8964e77',jitsu:'#ff4fa877',twobad:'#6a8cff77',spikor:'#b
 const bigArt=k=>A.uri['big_'+k];
 let mapGo=null;   // the page a tap is sliding towards
 const lapEnd=()=>Math.ceil(Math.max(SAVE.top,reach())/LEVEL_BOSSES.length)*LEVEL_BOSSES.length;   // the last level of this time round the villains: the map shows right up to it
-const levelList=()=>{const list=[];for(let L=Math.max(1,SAVE.top-30);L<=lapEnd();L++){list.push(L);if(skyOpen()&&skyAfter(L)&&L<reach())list.push(-10-L)}if(SAVE.top>1||tester)list.push(0);if(rushOpen())list.push(BR.level);if(skyOpen())list.push(-1);return list};
+const levelList=()=>{const list=[];for(let L=Math.max(1,SAVE.top-30);L<=lapEnd();L++){list.push(L);if(skyOpen()&&skyAfter(L)&&L<reachRaw())list.push(-10-L)}if(SAVE.top>1||tester)list.push(0);if(rushOpen())list.push(BR.level);if(skyOpen())list.push(-1);return list};
 function levelCast(I,sub){   // the boss up front, with his sub-boss or two of the troops behind
   const crew=crewOf(I,sub),pal=crew===TROOPS?'comet':crew===BEASTS?'shadow':crew===BOTS?'hover':crew===SEA?'raider':'scout';
   return [[pal,'pal l'],sub&&sub!==I.boss&&metFoe(sub)?[sub,'pal r sub']:[pal,'pal r flip'],...(metFoe(I.boss)?[[I.boss,'main']]:[])];
@@ -4611,7 +4614,7 @@ function levelPage(L,lead){
   return `<section class="lvp${locked?' locked':''}" data-i="${L}" data-bg="${A.uri[PLACES[I.place].img]}" style="--glow:${met&&GLOWS[I.boss]||'#b48cff55'}">
     <div class="ltop"><h3>LEVEL ${L}<small> of ${lapEnd()}</small></h3><p>${placeName(I.place)}${INTROS[L]&&(!locked||tester)?'<button id="story">\u25b6 Story</button>':''}</p><div class="lstars">${GOALS.map((g,i)=>`<span class="${stars>>i&1?'on':''}"><b>\u2605</b>${g.replace('team ','')}</span>`).join('')}</div></div>
     <div class="cast">${levelCast(I,sub).map(([k,c])=>`<img class="${c}" data-src="${bigArt(k)}" alt="">`).join('')}${met?'':MYSTERY}</div>
-    <div class="plate"><small>${locked?'Win level '+(L-1)+' to unlock':sub&&sub!==I.boss?'Boss, with '+foeName(sub)+' on wave 2':'Boss'}</small><h4>${foeName(I.boss)}</h4>
+    <div class="plate"><small>${locked?(skyAfter(L-1)&&!SAVE.bonus[L-1]&&L-1<reachRaw()?'Play the bonus level to unlock':'Win level '+(L-1)+' to unlock'):sub&&sub!==I.boss?'Boss, with '+foeName(sub)+' on wave 2':'Boss'}</small><h4>${foeName(I.boss)}</h4>
       <div class="chips"><span class="sug ${gap<=0?'ok':gap<=4?'near':'hard'}">Suggested LV ${I.need}</span>${met?`<span class="aces">\u2605 +${RIVALBONUS*100}%${(RIVALS[I.boss]||[]).map(id=>`${have_.includes(id)?`<i role="img" aria-label="${HEROES[id].name}" style="${faceStyle(id)}"></i>`:'<i class="locked" role="img" aria-label="A hero still locked">?</i>'}`).join('')}</span>`:''}</div></div></section>`;
 }
 function renderMap(){
@@ -4854,7 +4857,7 @@ function closeLevel(){
 }
 let last_=null;
 let skyHome=-1;
-const afterOver=()=>last_.sky?skyHome:last_.rush?BR.level:last_.level+(last_.won?1:0);
+const afterOver=()=>last_.sky?skyHome:last_.rush?BR.level:last_.won&&skyAfter(last_.level)&&!SAVE.bonus[last_.level]&&skyOpen()?-10-last_.level:last_.level+(last_.won?1:0);   // beat a level with a bonus after it: the bonus comes next
 function train(id,team){   // a recruit starts with most of the orb upgrades your three best heroes average, shared between the three stats
   const best=team.map(k=>SAVE.h[k].atk+SAVE.h[k].pow+SAVE.h[k].hp).sort((a,b)=>b-a).slice(0,SQUAD),total=Math.round(RECRUIT*best.reduce((a,v)=>a+v,0)/Math.max(1,best.length)),h=SAVE.h[id];
   ['atk','hp','pow'].forEach((k,i)=>h[k]=Math.max(h[k],Math.floor((total+2-i)/3)));
@@ -4895,7 +4898,7 @@ function endLevel(won){
   $('result').innerHTML=rushed+(G.endless?runStats():'')+(stars?'<div class="stars">'+GOALS.map((g,i)=>`<b class="${stars.now>>i&1?'on'+(stars.add>>i&1?' new':''):stars.had>>i&1?'had':''}" aria-label="${g}">★</b>`).join('')+'</div>':'')
     +(G.gems?'<p class="record new gems">Rarer gems in blind boxes!</p>':'')
     +`<div id="ostage" class="${won||G.endless||G.rush&&G.wave>1?'':'lost'}" style="--orb:${G.unlocked?ORB[G.unlocked][1]:won?'#ffcf4a':'#8a5ae0'}"><s></s>${stage}</div>`;
-  $('again').textContent=G.rush?'Rush again':won?'Next level':'Try again';
+  $('again').textContent=G.rush?'Rush again':won?(skyAfter(G.level)&&!SAVE.bonus[G.level]&&skyOpen()?'Bonus level!':'Next level'):'Try again';
   $('oup').querySelector('u').textContent=roster().some(pickWaiting)?'★':roster().some(canBuy)?'▲':'';
   const boxed=SAVE.toys.packs;$('opack').classList.toggle('hide',!boxed);$('opack').querySelector('u').textContent=boxed||'';
   warm(levelArt(G.rush?BR.level:G.endless?0:G.level+(won?1:0)));
@@ -4920,11 +4923,11 @@ $('tomis').onclick=()=>{audio();openMissions('menu')};$('mmis').onclick=()=>{if(
 
 $('misback').onclick=()=>{if(misBack==='menu')toTitle();else openMap(misBack==='over'&&last_?afterOver():mapSel)};
 $('play').onclick=()=>{audio();openMap()};$('toup').onclick=()=>{audio();openUpgrade('menu')};
-$('mhome').onclick=()=>{audio();toTitle()};$('mlevels').onclick=()=>{if(state!=='map'){audio();openMap(mapSel)}};$('mup').onclick=()=>{if(state!=='upgrade'){audio();upSel=SAVE.lead;openUpgrade('map')}};$('fight').onclick=()=>isSky(mapSel)?(skyHome=mapSel,startSky()):openSquad(mapSel);
+$('mhome').onclick=()=>{audio();toTitle()};$('mlevels').onclick=()=>{if(state!=='map'){audio();openMap(mapSel)}};$('mup').onclick=()=>{if(state!=='upgrade'){audio();upSel=SAVE.lead;openUpgrade('map')}};$('fight').onclick=()=>isSky(mapSel)?(skyHome=mapSel,playBonus(mapSel),startSky()):openSquad(mapSel);
 $('sqback').onclick=()=>openMap(sqLevel);$('sqgo').onclick=fightSquad;$('sqauto').onclick=()=>{audio();autoSquad()};
 $('udone').onclick=()=>{if(upBack==='squad')openSquad(sqLevel);else if(upBack==='menu')toTitle();else openMap(upBack==='over'&&last_?afterOver():mapSel)};
 $('oup').onclick=()=>{if(last_.sky){upSel='heman';return openUpgrade('over')}const id=G.team.map(m=>m.id).sort((a,b)=>G.earned[b]-G.earned[a])[0];upSel=id;openUpgrade('over')};
-$('again').onclick=()=>last_.sky?startSky():openSquad(afterOver());
+$('again').onclick=()=>{if(last_.sky)return startSky();const n=afterOver();if(isSky(n)){skyHome=n;playBonus(n);return startSky()}openSquad(n)};
 $('omap').onclick=()=>openMap(afterOver());
 $('pause').onclick=()=>{if(state==='play'||state==='sky'){persist();if(SK)SK.down=null;show('pause')}};
 $('resume').onclick=()=>{audio();show(SK?'sky':'play')};
