@@ -4654,7 +4654,12 @@ function drawTrak(){
   const v=trakView(),ship=trakShip(),tp=(o)=>trakAt(v,o);
   ctx.save();ctx.clearRect(0,0,W,H);ctx.fillStyle='#2a1a22';ctx.fillRect(0,0,W,H);
   if(SK.shake>0){const n=SK.shake*(calm?.3:1);ctx.translate((Math.random()-.5)*n,(Math.random()-.5)*n)}
-  if(v.b){const z=1+(SK.v>.3?.008*(1+Math.sin(SK.clock*10))+SK.bump*.01:0);ctx.save();ctx.translate(v.cx,v.vy);ctx.scale(z,z);ctx.translate(-v.cx,-v.vy);ctx.drawImage(v.b,v.ox,v.oy,v.bw,v.bh+1);ctx.restore()}
+  if(v.b){   // an endless zoom into the road: two copies a half turn apart swap places, so the forest keeps rolling past
+    const f=(SK.scroll*.16)%1;
+    const lay=[[f,1-Math.abs(2*f-1)],[(f+.5)%1,1-Math.abs(2*((f+.5)%1)-1)]].sort((p,q)=>q[1]-p[1]);
+    for(const [ph,w] of lay){   // the stronger copy is solid, the other fades over it
+      const z=Math.pow(1.4,ph)*(1+SK.bump*.006);ctx.save();ctx.globalAlpha=w===lay[0][1]&&ph===lay[0][0]?1:Math.max(0,Math.min(1,w));ctx.translate(v.cx,v.vy);ctx.scale(z,z);ctx.translate(-v.cx,-v.vy);ctx.drawImage(v.b,v.ox,v.oy,v.bw,v.bh+1);ctx.restore()}
+    ctx.globalAlpha=1}
   /* bumps and pebbles streaming past */
   for(const b of SK.bits){const d=1/b.z,x=v.cx+b.u*v.R*d*1.05,y=v.vy+(v.yb-v.vy)*d,w=16*d*b.s,h=5*d*b.s;if(y>H+10)continue;ctx.globalAlpha=Math.min(.5,d*.8);ctx.fillStyle='#1a0e0c';ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,7);ctx.fill();ctx.fillStyle='#8a6a52';ctx.beginPath();ctx.ellipse(x-w*.15,y-h*.35,w*.6,h*.5,0,0,7);ctx.fill()}
   ctx.globalAlpha=1;
