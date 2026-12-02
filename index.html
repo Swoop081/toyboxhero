@@ -4512,7 +4512,7 @@ function skyResults(won){
   const orb=levelInfo(Math.max(1,SAVE.top)).orb,clean=won&&SK.lives===SKY.lives,kills=SK.kills,lives=SK.lives,lasted=Math.floor(SK.el),
     pay=Math.round(orb*(kills*5+(won?60:0)+(clean?60:0))),best=SAVE.sky||0,top=kills>best;
   SK.phase='done';SK.down=null;SK.foes=[];SK.shots=[];SK.bolts=[];SK.drop=H;SK.banner=null;
-  SAVE.h.heman.orbs+=pay;SAVE.earned+=pay;if(top)SAVE.sky=kills;persist();last_={sky:true,level:Math.max(1,SAVE.top),won:false};mapSel=skyHome;
+  SAVE.h.heman.orbs+=pay;SAVE.earned+=pay;if(top)SAVE.sky=kills;persist();last_={sky:true,level:Math.max(1,SAVE.top),won:false};mapSel=skyHome<-10?Math.min(-9-skyHome,reach()):skyHome;
   $('otitle').innerHTML=won?'TIME’S<span>UP!</span>':'SHOT<span>DOWN!</span>';
   $('result').innerHTML=`<div class="run"><b>${kills} SKELCON${kills===1?'':'S'}</b><span>${won?clean?'Not a single hit!':lives+(lives===1?' life':' lives')+' left':'Lasted '+lasted+' seconds'}${top?'':' · Best '+best}</span>${top?'<em>NEW BEST!</em>':''}</div>`
     +`<div id="ostage" class="${won?'':'lost'}" style="--orb:${ORB.heman[1]}"><s></s><button class="oh mid sky" data-id="heman" style="--orb:${ORB.heman[1]}" aria-label="Power up He-Man"><i><img src="${A.uri.big_sky}" alt=""></i><em>${orbDot('heman')}+${fmt(pay)}</em></button></div>`;
@@ -4858,7 +4858,7 @@ function closeLevel(){
 }
 let last_=null;
 let skyHome=-1;
-const afterOver=()=>last_.sky?skyHome:last_.rush?BR.level:last_.won&&skyAfter(last_.level)&&!SAVE.bonus[last_.level]&&skyOpen()?-10-last_.level:last_.level+(last_.won?1:0);   // beat a level with a bonus after it: the bonus comes next
+const afterOver=()=>last_.sky?(skyHome<-10?Math.min(-9-skyHome,reach()):skyHome):last_.rush?BR.level:last_.won&&skyAfter(last_.level)&&!SAVE.bonus[last_.level]&&skyOpen()?-10-last_.level:last_.level+(last_.won?1:0);   // beat a level with a bonus after it: the bonus comes next
 function train(id,team){   // a recruit starts with most of the orb upgrades your three best heroes average, shared between the three stats
   const best=team.map(k=>SAVE.h[k].atk+SAVE.h[k].pow+SAVE.h[k].hp).sort((a,b)=>b-a).slice(0,SQUAD),total=Math.round(RECRUIT*best.reduce((a,v)=>a+v,0)/Math.max(1,best.length)),h=SAVE.h[id];
   ['atk','hp','pow'].forEach((k,i)=>h[k]=Math.max(h[k],Math.floor((total+2-i)/3)));
