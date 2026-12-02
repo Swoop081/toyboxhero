@@ -4516,7 +4516,7 @@ function skyResults(won){
     pay=Math.round(orb*(kills*5+(won?60:0)+(clean?60:0))),best=(tk?SAVE.trak:SAVE.sky)||0,top=kills>best;
   SK.phase='done';SK.down=null;SK.foes=[];SK.shots=[];SK.bolts=[];SK.drop=H;SK.banner=null;
   SAVE.h[hid].orbs+=pay;SAVE.earned+=pay;if(top){if(tk)SAVE.trak=kills;else SAVE.sky=kills}persist();last_={sky:true,trak:tk,hero:hid,level:Math.max(1,SAVE.top),won:false};mapSel=skyHome<-10?Math.min(-9-skyHome,reach()):skyHome;
-  $('otitle').innerHTML=won?'TIME’S<span>UP!</span>':tk?'WRECK<span>ED!</span>':'SHOT<span>DOWN!</span>';
+  $('otitle').innerHTML=won?'TIME’S<span>UP!</span>':tk?'WRECKED!':'SHOT<span>DOWN!</span>';
   $('result').innerHTML=`<div class="run"><b>${kills} ${tk?'FOE':'SKELCON'}${kills===1?'':'S'}</b><span>${won?clean?'Not a single hit!':lives+(lives===1?' life':' lives')+' left':'Lasted '+lasted+' seconds'}${top?'':' · Best '+best}</span>${top?'<em>NEW BEST!</em>':''}</div>`
     +`<div id="ostage" class="${won?'':'lost'}" style="--orb:${ORB[hid][1]}"><s></s><button class="oh mid sky" data-id="${hid}" style="--orb:${ORB[hid][1]}" aria-label="Power up ${HEROES[hid].name}"><i><img src="${tk?A.uri['toy_'+hid]:A.uri.big_sky}" alt=""></i><em>${orbDot(hid)}+${fmt(pay)}</em></button></div>`;
   $('again').textContent=skyHome<-10?'Next level':tk?'Drive again':'Fly again';   // a bonus that came between two levels carries on to the next one
