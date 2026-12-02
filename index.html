@@ -4549,7 +4549,7 @@ function beginTrak(){
   loadFor=-3;warm([]);stopSong();deck.quiet=0;trim(TRAKART);G=null;
   const hero=unlocked(SAVE.trakHero)?SAVE.trakHero:'heman';
   SK={trak:true,phase:'pick',hero,t:0,el:0,clock:0,x:W/2,tx:W/2,lean:0,lives:TRAK.lives,kills:0,safe:0,hurt:0,shake:0,fire:0,wave:0,side:1,things:[],shots:[],fx:[],scroll:0,down:null,drop:0,spin:0,held:0,banner:null,said:{},hudY:60,last:-1,bump:0,bumpIn:.6,edge:Array.from({length:12},(_,i)=>({u:(i%2?-1:1)*(1.35+(i*.37)%.8),z:.8+i*.65,a:i%4<2?1:3})),dust:0,
-      bits:Array.from({length:70},(_,i)=>({u:((i*.618)%1)*2-1,z:.8+(i*.37)%6.4,s:.6+(i%4)*.25}))};
+      bits:Array.from({length:70},(_,i)=>({u:((i*.618)%1)*2-1,z:.8+(i*.37)%6.4,s:.6+(i%4)*.25})),pat:Array.from({length:34},(_,i)=>({u:((i*.7548)%1)*2-1,z:.8+(i*.2113)%6.4,w:.5+(i*.37)%1,l:i%3}))};
   $('quit').textContent='Quit bonus level';show('sky');
   $('hud').classList.add('sky');$('level').previousElementSibling.textContent='TIME';$('wave').previousElementSibling.textContent='FOES';
   SK.hudY=$('row').getBoundingClientRect().bottom-$('wrap').getBoundingClientRect().top;trakPlaques();trakPick();persist();
@@ -4573,7 +4573,7 @@ function trakShip(){
 /* the road: where the horizon sits on the picture, and how wide the road is at the trak */
 function trakView(){
   const b=img.trak_bg,s=b?Math.max(W/b.width,H/b.height):1,bh=b?b.height*s:H,bw=b?b.width*s:W,oy=H-bh;
-  const vy=oy+bh*.338;return {b,bw,bh,ox:(W-bw)/2,oy,vy,yb:H*.86,cx:W/2,R:W*.38};
+  const vy=oy+bh*.145;return {b,bw,bh,ox:(W-bw)/2,oy,vy,yb:H*.86,cx:W/2,R:W*.46};
 }
 const trakAt=(v,o)=>{const d=1/o.z;return {d,x:v.cx+o.u*v.R*d,y:v.vy+(v.yb-v.vy)*d}};
 function trakSpawn(hard){
@@ -4615,6 +4615,7 @@ function trakUpdate(dt){
   if((SK.bumpIn-=dt)<=0){SK.bumpIn=.4+Math.random()*.9;SK.bump=1}SK.bump=Math.max(0,SK.bump-dt*4);
   if(v>.3&&(SK.dust-=dt)<=0){SK.dust=.07;const by=ship.top+ship.h-6;for(const d of [-1,1])SK.fx.push({type:'puff',x:SK.x+d*ship.w*.4,y:by,r:5+Math.random()*4,t:.5,max:.5,dark:true})}
   for(const b of SK.bits){b.z-=dt*v;if(b.z<.8)b.z+=6.4}
+  for(const q of SK.pat){q.z-=dt*v;if(q.z<.8){q.z+=6.4;q.u=Math.random()*2-1;q.w=.5+Math.random();q.l=Math.floor(Math.random()*3)}}
   for(const e of SK.edge){e.z-=dt*v;if(e.z<.7){e.z+=8;e.u=(Math.random()<.5?-1:1)*(1.3+Math.random()*.9);e.a=Math.floor(Math.random()*2)*2+1}}
   if(SK.phase==='ready'){
     if(SK.t>=SKY.ready){SK.phase='fly';SK.t=0;SK.wave=.3;skySay('GO!',.8)}
@@ -4655,11 +4656,14 @@ function drawTrak(){
   ctx.save();ctx.clearRect(0,0,W,H);ctx.fillStyle='#2a1a22';ctx.fillRect(0,0,W,H);
   if(SK.shake>0){const n=SK.shake*(calm?.3:1);ctx.translate((Math.random()-.5)*n,(Math.random()-.5)*n)}
   if(v.b){   // an endless zoom into the road: two copies a half turn apart swap places, so the forest keeps rolling past
-    const f=(SK.scroll*.16)%1;
+    const f=(SK.scroll*.3)%1;
     const lay=[[f,1-Math.abs(2*f-1)],[(f+.5)%1,1-Math.abs(2*((f+.5)%1)-1)]].sort((p,q)=>q[1]-p[1]);
     for(const [ph,w] of lay){   // the stronger copy is solid, the other fades over it
       const z=Math.pow(1.4,ph)*(1+SK.bump*.006);ctx.save();ctx.globalAlpha=w===lay[0][1]&&ph===lay[0][0]?1:Math.max(0,Math.min(1,w));ctx.translate(v.cx,v.vy);ctx.scale(z,z);ctx.translate(-v.cx,-v.vy);ctx.drawImage(v.b,v.ox,v.oy,v.bw,v.bh+1);ctx.restore()}
     ctx.globalAlpha=1}
+  /* patches of lighter and darker dirt rolling down the road at the speed of the world */
+  for(const q of [...SK.pat].sort((a,b)=>b.z-a.z)){const d=1/q.z,x=v.cx+q.u*v.R*d,y=v.vy+(v.yb-v.vy)*d;if(y>H+20||d<.14)continue;const w=W*.2*q.w*d,h=w*.2;ctx.globalAlpha=Math.min(.3,d*.7);ctx.fillStyle=q.l===0?'#e0b890':q.l===1?'#2a160f':'#8a5a3c';ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,7);ctx.fill();if(q.l===1){ctx.globalAlpha*=.6;ctx.fillStyle='#f0c8a0';ctx.beginPath();ctx.ellipse(x-w*.1,y-h*.35,w*.7,h*.45,0,0,7);ctx.fill()}}
+  ctx.globalAlpha=1;
   /* bumps and pebbles streaming past */
   for(const b of SK.bits){const d=1/b.z,x=v.cx+b.u*v.R*d*1.05,y=v.vy+(v.yb-v.vy)*d,w=16*d*b.s,h=5*d*b.s;if(y>H+10)continue;ctx.globalAlpha=Math.min(.5,d*.8);ctx.fillStyle='#1a0e0c';ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,7);ctx.fill();ctx.fillStyle='#8a6a52';ctx.beginPath();ctx.ellipse(x-w*.15,y-h*.35,w*.6,h*.5,0,0,7);ctx.fill()}
   ctx.globalAlpha=1;
