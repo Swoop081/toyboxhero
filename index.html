@@ -4515,7 +4515,7 @@ function skyResults(won){
   $('otitle').innerHTML=won?'TIME’S<span>UP!</span>':'SHOT<span>DOWN!</span>';
   $('result').innerHTML=`<div class="run"><b>${kills} SKELCON${kills===1?'':'S'}</b><span>${won?clean?'Not a single hit!':lives+(lives===1?' life':' lives')+' left':'Lasted '+lasted+' seconds'}${top?'':' · Best '+best}</span>${top?'<em>NEW BEST!</em>':''}</div>`
     +`<div id="ostage" class="${won?'':'lost'}" style="--orb:${ORB.heman[1]}"><s></s><button class="oh mid sky" data-id="heman" style="--orb:${ORB.heman[1]}" aria-label="Power up He-Man"><i><img src="${A.uri.big_sky}" alt=""></i><em>${orbDot('heman')}+${fmt(pay)}</em></button></div>`;
-  $('again').textContent='Fly again';
+  $('again').textContent=skyHome<-10?'Next level':'Fly again';   // a bonus that came between two levels carries on to the next one
   $('oup').querySelector('u').textContent=roster().some(pickWaiting)?'★':roster().some(canBuy)?'▲':'';
   const boxed=SAVE.toys.packs;$('opack').classList.toggle('hide',!boxed);$('opack').querySelector('u').textContent=boxed||'';
   show('over');centreStage();if(!won)jingle('defeat');
@@ -4927,7 +4927,7 @@ $('mhome').onclick=()=>{audio();toTitle()};$('mlevels').onclick=()=>{if(state!==
 $('sqback').onclick=()=>openMap(sqLevel);$('sqgo').onclick=fightSquad;$('sqauto').onclick=()=>{audio();autoSquad()};
 $('udone').onclick=()=>{if(upBack==='squad')openSquad(sqLevel);else if(upBack==='menu')toTitle();else openMap(upBack==='over'&&last_?afterOver():mapSel)};
 $('oup').onclick=()=>{if(last_.sky){upSel='heman';return openUpgrade('over')}const id=G.team.map(m=>m.id).sort((a,b)=>G.earned[b]-G.earned[a])[0];upSel=id;openUpgrade('over')};
-$('again').onclick=()=>{if(last_.sky)return startSky();const n=afterOver();if(isSky(n)){skyHome=n;playBonus(n);return startSky()}openSquad(n)};
+$('again').onclick=()=>{if(last_.sky){if(skyHome<-10){const L=-9-skyHome;mapSel=L;return openSquad(Math.min(L,reach()))}return startSky()}const n=afterOver();if(isSky(n)){skyHome=n;playBonus(n);return startSky()}openSquad(n)};
 $('omap').onclick=()=>openMap(afterOver());
 $('pause').onclick=()=>{if(state==='play'||state==='sky'){persist();if(SK)SK.down=null;show('pause')}};
 $('resume').onclick=()=>{audio();show(SK?'sky':'play')};
