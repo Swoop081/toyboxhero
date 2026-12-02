@@ -779,7 +779,7 @@ const ALL=['heman','maa','teela','ramman','fisto','clampchamp','buzzoff','strato
 /* Endless: waves keep coming, a boss every fifth one; difficulty climbs most of a level every wave */
 const ENDLESS={every:5,step:.8,heal:.1,bossHeal:.25};
 const SOLO=['goatman','molkrom'];   // bosses who bring no sub-boss
-const LEVEL_SUBS={9:'bakkull'};   // Mer-Man's red sea demon
+const LEVEL_SUBS={2:'bakkull'};   // Mer-Man's red sea demon
 const levelSub=L=>{if(LEVEL_SUBS[L])return LEVEL_SUBS[L];const n=LEVEL_BOSSES.length,i=(L-1)%n,boss=LEVEL_BOSSES[i];if(L<=n||SOLO.includes(boss))return null;   // first time round, every villain has a level to himself
   const V=Math.floor((L-1)/n)*(n-SOLO.length)+LEVEL_BOSSES.slice(0,i+1).filter(b=>!SOLO.includes(b)).length;   // counted without those levels, so the others keep their sub-bosses
   if(V<4||V%2)return null;const s=V%4?'beast':'merman';   // never the same villain as that level's boss
@@ -879,10 +879,10 @@ const reach=()=>{const r=reachRaw();if(tester)return r;for(let L=1;L<r;L++)if(sk
 const skyLocked=id=>id<-10&&-10-id>=reachRaw();   // a bonus slot opens once the level before it has been beaten
 const playBonus=id=>{if(id<-10){SAVE.bonus[-10-id]=1;persist()}};
 /* ===== PROGRESSION — levels, orbs, upgrades, saving ===== */
-const LEVEL_BOSSES=['goatman','jitsu','twobad','spikor','whiplash','clawful','webstor','stinkor','merman','triklops','beast','boss','sorceress','molkrom','saurod','karg','blade','skeletor','faker','scareglow'];   // then round again, tougher
+const LEVEL_BOSSES=['goatman','merman','jitsu','twobad','beast','spikor','whiplash','clawful','boss','webstor','stinkor','triklops','saurod','karg','blade','molkrom','sorceress','scareglow','faker','skeletor'];   // then round again, tougher
 const BOSSHP={jitsu:360,twobad:380,spikor:390,whiplash:395,clawful:398,webstor:399,stinkor:400,faker:600,scareglow:620,merman:400,triklops:430,goatman:340,molkrom:635,saurod:625,karg:630,blade:640,beast:500,boss:560,sorceress:510,skeletor:650};
 /* how a level is built.  hp / dmg / orb = how much tougher enemies are and how much they pay   need = suggested hero level */
-const levelInfo=L=>({L,boss:LEVEL_BOSSES[(L-1)%LEVEL_BOSSES.length],place:[2,2,0,6,0,0,0,1,5,0,0,1,4,2,4,6,2,4,0,3][(L-1)%LEVEL_BOSSES.length],
+const levelInfo=L=>({L,boss:LEVEL_BOSSES[(L-1)%LEVEL_BOSSES.length],place:[2,5,2,0,0,6,0,0,1,0,1,0,4,6,2,2,4,3,0,4][(L-1)%LEVEL_BOSSES.length],
   hp:Math.pow(GROW.hp,L-1),dmg:1.1*Math.pow(GROW.dmg,L-1),orb:Math.pow(1.16,L-1),need:Math.max(1,Math.round(L<=23?1.7*L-2:37+3.5*(L-23)))});
 /* what an upgrade multiplies by, and what it costs */
 const UP={atk:{name:'ATTACK',gain:1.12},pow:{name:'POWER',gain:1.12},hp:{name:'HEALTH',gain:1.10}};
@@ -937,7 +937,7 @@ const INTROS={1:{bg:'intro_z13',w:900,h:1943,who:'Zagraz, keeper of the comets',
   lines:['Heroes! Thank the Ancients you have come. You must help me!',
          'Skeletor\u2019s warriors are storming my mountain. They want my comets!',
          'If they take control, nowhere on Eternia will be safe. Please, hurry!']}};
-const fresh=()=>({seen:[],arrive:'',toys:{c:{heman:1,maa:1,teela:1},n:{},packs:0,since:0,opened:0},own:{heman:true,maa:true,teela:true},gift:'',bonus:{},end:{wave:0,score:0},sky:0,trak:0,trakHero:'heman',rush:{n:0,t:0,of:0},met:[],stars:{},ms:[],md:0,day:null,v:21,ep:EPOCH,wipe:0,t:0,earned:0,top:1,lead:'heman',squad:[],rested:{},h:Object.fromEntries(ALL.map(k=>[k,{orbs:0,atk:0,pow:0,hp:0,box:0,p0:0,p1:0}]))});
+const fresh=()=>({seen:[],arrive:'',toys:{c:{heman:1,maa:1,teela:1},n:{},packs:0,since:0,opened:0},own:{heman:true,maa:true,teela:true},gift:'',bonus:{},end:{wave:0,score:0},sky:0,trak:0,trakHero:'heman',rush:{n:0,t:0,of:0},met:[],stars:{},ms:[],md:0,day:null,v:22,ep:EPOCH,wipe:0,t:0,earned:0,top:1,lead:'heman',squad:[],rested:{},h:Object.fromEntries(ALL.map(k=>[k,{orbs:0,atk:0,pow:0,hp:0,box:0,p0:0,p1:0}]))});
 function clean(s){   // never trust what comes back from storage
   const d=fresh();if(!s||typeof s!=='object'||s.ep!==EPOCH)return d;
   const n=(v,max=1e15)=>Number.isFinite(v)&&v>0?Math.min(max,Math.floor(v)):0;
@@ -982,10 +982,13 @@ d.rush={n:n(s.rush?.n,99),t:n(s.rush?.t,1e6),of:n(s.rush?.of,99)};d.wipe=n(s.wip
   const noBlade=!(s.v>=21);        // then Blade joined as level 17, just before Skeletor (every 20th level after that)
   const moved14=L=>L+Math.floor((L-1)/19)+((L-1)%19>=16?1:0);
   if(noBlade){const i=(d.top-1)%19;d.top=moved14(d.top)-(i===16?1:0)}   // next up was Skeletor: meet Blade first
+  const reorder=!(s.v>=22);        // then the villains were shuffled so the well known ones are spread out: the stars follow each villain to his new level
+  const OLDB=['goatman','jitsu','twobad','spikor','whiplash','clawful','webstor','stinkor','merman','triklops','beast','boss','sorceress','molkrom','saurod','karg','blade','skeletor','faker','scareglow'];
+  const reordered=L=>{const lap=Math.floor((L-1)/20),k=LEVEL_BOSSES.indexOf(OLDB[(L-1)%20]);return lap*20+k+1};
   if(ALL.includes(s.lead))d.lead=s.lead;
   d.squad=[...new Set((Array.isArray(s.squad)?s.squad:[]).filter(id=>ALL.includes(id)))].slice(0,SQUAD);
   for(const k of ALL){d.rested[k]=!!(s.rested&&s.rested[k]);const h=s.h&&s.h[k]||{};for(const f in d.h[k])d.h[k][f]=n(h[f],f==='orbs'?1e15:f==='box'?1e5:f[0]==='p'&&f.length===2?2:400)}
-  if(s.stars&&typeof s.stars==='object')for(const [k,v] of Object.entries(s.stars)){const L=n(+k,9999);if(L&&Number.isFinite(v)){let at=older&&L>=2?L+Math.floor((L-2)/7)+1:L;if(before)at=moved(at);if(early)at=moved4(at);if(noClaw)at=moved5(at);if(noWeb)at=moved6(at);if(noStink)at=moved7(at);if(noPair)at=moved8(at);if(noGoat)at=moved9(at);if(goatTen)at=moved10(at);if(noMolk)at=moved11(at);if(noSau)at=moved12(at);if(noKar)at=moved13(at);if(noBlade)at=moved14(at);d.stars[at]=v&7}}
+  if(s.stars&&typeof s.stars==='object')for(const [k,v] of Object.entries(s.stars)){const L=n(+k,9999);if(L&&Number.isFinite(v)){let at=older&&L>=2?L+Math.floor((L-2)/7)+1:L;if(before)at=moved(at);if(early)at=moved4(at);if(noClaw)at=moved5(at);if(noWeb)at=moved6(at);if(noStink)at=moved7(at);if(noPair)at=moved8(at);if(noGoat)at=moved9(at);if(goatTen)at=moved10(at);if(noMolk)at=moved11(at);if(noSau)at=moved12(at);if(noKar)at=moved13(at);if(noBlade)at=moved14(at);if(reorder)at=reordered(at);d.stars[at]=v&7}}
   else for(let L=1;L<d.top;L++)if(!(older&&(L-1)%9===1)&&!(before&&(L-1)%9===2)&&!(early&&(L-1)%10===3)&&!(noClaw&&(L-1)%11===4)&&!(noWeb&&(L-1)%12===5)&&!(noStink&&(L-1)%13===6)&&!(noPair&&(L-1)%19>=17)&&!(noGoat&&(L-1)%19===0)&&!(noMolk&&(L-1)%19===13)&&!(noSau&&(L-1)%19===14)&&!(noKar&&(L-1)%19===15))d.stars[L]=1;   // levels cleared before stars existed keep the first one
   // guests no longer drop in the first time round: anyone who had already faced one that way still knows them
   const guests={5:'merman',7:'beast',9:'beast',11:'merman',13:'merman',18:'beast'};
