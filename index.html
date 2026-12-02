@@ -438,7 +438,7 @@
   .vs>.who{position:absolute;right:46px;top:50%;font-size:96px;line-height:1;transform:translateY(-50%) rotate(-6deg);filter:drop-shadow(0 0 16px #b48cffcc)}
   .vs em i.who{display:flex;align-items:center;justify-content:center;padding-top:2px;font-size:17px;line-height:1}
   .lv i.who{display:flex;align-items:center;justify-content:center;padding-top:3px;font-size:24px;line-height:1}
-  .lv.locked i.who{filter:brightness(.5)}
+  .lv.locked i.who,.lv.skyslot.locked i{filter:brightness(.5)}
   .lvp.locked .cast img{filter:brightness(0) drop-shadow(0 0 7px #fff9)}
   .lvp.locked .plate h4{color:#8d81b0}
   .lvp.run .plate h4{color:var(--gold)}
@@ -873,6 +873,7 @@ const isSky=L=>L<0&&L!==-2;   // -1 is the BONUS icon's page; -10-L is the slot 
 const skyAfter=L=>L===1||(L>3&&L%3===1);   // after level 1, then every third level: 4, 7, 10...
 const reachRaw=()=>tester?Math.max(SAVE.top,LEVEL_BOSSES.length):SAVE.top;
 const reach=()=>{const r=reachRaw();if(tester)return r;for(let L=1;L<r;L++)if(skyAfter(L)&&!SAVE.bonus[L])return L;return r};   // the highest level that can be picked: the next level waits until the bonus before it has been played
+const skyLocked=id=>id<-10&&-10-id>=reachRaw();   // a bonus slot opens once the level before it has been beaten
 const playBonus=id=>{if(id<-10){SAVE.bonus[-10-id]=1;persist()}};
 /* ===== PROGRESSION — levels, orbs, upgrades, saving ===== */
 const LEVEL_BOSSES=['goatman','jitsu','twobad','spikor','whiplash','clawful','webstor','stinkor','merman','triklops','beast','boss','sorceress','molkrom','saurod','karg','blade','skeletor','faker','scareglow'];   // then round again, tougher
@@ -4523,8 +4524,8 @@ function skyResults(won){
   $('result').querySelectorAll('button.oh').forEach(b=>b.onclick=()=>{upSel='heman';openUpgrade('over')});
   for(const b of taps){b.disabled=true;setTimeout(()=>b.disabled=false,700)}
 }
-const skyPage=(id=-1)=>`<section class="lvp sky" data-i="${id}" data-bg="${A.uri.sky_bg}" style="--glow:#ffb02a77">
-    <div class="ltop"><h3>BONUS</h3><p>${SAVE.sky?'Best: '+SAVE.sky+' Skelcons':'60 seconds in the clouds'}</p></div>
+const skyPage=(id=-1)=>`<section class="lvp sky${skyLocked(id)?' locked':''}" data-i="${id}" data-bg="${A.uri.sky_bg}" style="--glow:#ffb02a77">
+    <div class="ltop"><h3>BONUS</h3><p>${skyLocked(id)?'Beat level '+(-10-id)+' to unlock':SAVE.sky?'Best: '+SAVE.sky+' Skelcons':'60 seconds in the clouds'}</p></div>
     <div class="cast"><img class="a" data-src="${A.uri.sky_diver}" alt=""><img class="b" data-src="${A.uri.sky_skel}" alt=""><img class="main" data-src="${A.uri.big_sky}" alt=""></div>
     <div class="plate"><h4>SKY BATTLE</h4><div class="chips"><span>${SKY.secs} seconds</span><span>${SKY.lives} lives</span><span>Earns He-Man orbs</span></div></div></section>`;
 
@@ -4595,7 +4596,7 @@ const GLOWS={molkrom:'#d8964e77',jitsu:'#ff4fa877',twobad:'#6a8cff77',spikor:'#b
 const bigArt=k=>A.uri['big_'+k];
 let mapGo=null;   // the page a tap is sliding towards
 const lapEnd=()=>Math.ceil(Math.max(SAVE.top,reach())/LEVEL_BOSSES.length)*LEVEL_BOSSES.length;   // the last level of this time round the villains: the map shows right up to it
-const levelList=()=>{const list=[];for(let L=Math.max(1,SAVE.top-30);L<=lapEnd();L++){list.push(L);if(skyOpen()&&skyAfter(L)&&L<reachRaw())list.push(-10-L)}if(SAVE.top>1||tester)list.push(0);if(rushOpen())list.push(BR.level);if(skyOpen())list.push(-1);return list};
+const levelList=()=>{const list=[];for(let L=Math.max(1,SAVE.top-30);L<=lapEnd();L++){list.push(L);if(skyOpen()&&skyAfter(L))list.push(-10-L)}if(SAVE.top>1||tester)list.push(0);if(rushOpen())list.push(BR.level);if(skyOpen())list.push(-1);return list};
 function levelCast(I,sub){   // the boss up front, with his sub-boss or two of the troops behind
   const crew=crewOf(I,sub),pal=crew===TROOPS?'comet':crew===BEASTS?'shadow':crew===BOTS?'hover':crew===SEA?'raider':'scout';
   return [[pal,'pal l'],sub&&sub!==I.boss&&metFoe(sub)?[sub,'pal r sub']:[pal,'pal r flip'],...(metFoe(I.boss)?[[I.boss,'main']]:[])];
@@ -4621,7 +4622,7 @@ function renderMap(){
   const list=levelList(),lead=Math.max(...squadIds().map(heroLv)),sw=$('swipe'),strip=$('strip');
   if(!list.includes(mapSel))mapSel=list[0];
   sw.innerHTML=list.map(L=>levelPage(L,lead)).join('');
-  strip.innerHTML=list.filter(L=>L>0||L<-10).map(L=>{if(L<0)return `<button class="lv skyslot" data-level="${L}" aria-label="Sky Battle bonus level"><i style="background-image:url('${A.uri.mug_sky}')"></i><b>BONUS</b></button>`;const locked=L>reach();
+  strip.innerHTML=list.filter(L=>L>0||L<-10).map(L=>{if(L<0)return `<button class="lv skyslot${skyLocked(L)?' locked':''}" data-level="${L}" aria-label="Sky Battle bonus level"><i style="background-image:url('${A.uri.mug_sky}')"></i><b>BONUS</b></button>`;const locked=L>reach();
     const k=levelInfo(L).boss,met=metFoe(k);
     return `<button class="lv${locked?' locked':''}${L<SAVE.top?' done':''}" data-level="${L}" aria-label="Level ${L}, ${met?ENEMIES[k].name:'boss not yet met'}${locked?', locked':''}">${met?`<i style="background-image:url('${A.uri['mug_'+k]}')"></i>`:'<i class="who">?</i>'}<b>${L}</b></button>`
       }).join('');
@@ -4644,7 +4645,7 @@ function pickLevel(L,smooth,swiped){
   levelPips().forEach(b=>{const on=+b.dataset.level===L;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on);
     if(on&&(L>0||L<-10)){const s=$('strip');s.scrollTo({left:b.offsetLeft-s.clientWidth/2+b.offsetWidth/2,behavior:smooth||swiped?'smooth':'instant'})}});
   $('lprev').disabled=at===0;$('lnext').disabled=at===sw.children.length-1;
-  $('fight').disabled=L>reach();$('fight').textContent=L>reach()?'Locked':isSky(L)?'Fly!':'Fight!';
+  $('fight').disabled=L>reach()||skyLocked(L);$('fight').textContent=L>reach()||skyLocked(L)?'Locked':isSky(L)?'Fly!':'Fight!';
   setPlace(L>0?levelInfo(L).place:0,false);warm(isSky(L)?SKYART:levelArt(Math.min(L,reach())));
 }
 $('swipe').addEventListener('scroll',()=>{
